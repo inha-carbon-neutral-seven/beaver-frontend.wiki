@@ -11,6 +11,8 @@ src/components/main/input/UserInput.js
 - 파일 업로드: FileInputButton.js와 같은 파일 입력 버튼을 통합하여 사용자가 메시지의 일부로 파일을 업로드할 수 있도록 지원합니다.
 - 전송 버튼: 사용자의 메시지 전송을 트리거하는 버튼입니다. 메시지 입력 필드에 텍스트가 입력되어야만 활성화됩니다.
 
+## 상태 변수
+
 ```js
   const currentState = useSelector((state) => state.appState.currentState);
   const isConnected = useSelector((state) => state.connected.isConnected);
