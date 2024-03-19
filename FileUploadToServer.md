@@ -12,6 +12,8 @@ src/components/main/input/FileUploadToserver.js
 - 파일 선택: 사용자가 파일을 선택하면 애플리케이션은 파일의 유형 및 크기 등 메타데이터를 읽어 표시합니다.
 - 사용자 지정 이름: 사용자는 파일에 대한 사용자 지정 이름을 제공할 수 있습니다. 이름을 제공하지 않으면 원래 파일 이름이 사용됩니다.
 - 서버 업로드: 파일은 메타데이터와 함께 FormData 객체로 패키징되어 서버로 전송됩니다
+
+## 구현 설명
 ```js
 const finalDataInfo = dataInfo || selectedFile.name;
 setDataInfo(finalDataInfo);
