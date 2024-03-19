@@ -13,164 +13,65 @@ src/components/main/input/FileUploadToserver.js
 - 사용자 지정 이름: 사용자는 파일에 대한 사용자 지정 이름을 제공할 수 있습니다. 이름을 제공하지 않으면 원래 파일 이름이 사용됩니다.
 - 서버 업로드: 파일은 메타데이터와 함께 FormData 객체로 패키징되어 서버로 전송됩니다
 ```js
-const handleFileUpload = async () => {
-    const finalDataInfo = dataInfo || selectedFile.name;
-    setDataInfo(finalDataInfo);
+const finalDataInfo = dataInfo || selectedFile.name;
+setDataInfo(finalDataInfo);
 
-    try {
-      const formData = new FormData();
-      formData.append("file", selectedFile);
-      formData.append("description", finalDataInfo);
+const formData = new FormData();
+formData.append("file", selectedFile);
+formData.append("description", finalDataInfo);
 
-      dispatch(updateAppState("response_waiting"));
+dispatch(updateAppState("response_waiting"));
 
-      // 1. 서버로 FormData 전송, 응답 요청
-      let response = await fetch("http://165.246.75.159:10100/upload", {
-        method: "POST",
-        body: formData,
-      })
-        .then((res) => {
-          if (!res.ok) throw new Error("서버 응답 오류");
-          console.log("파일 업로드 성공", res.body);
-
-          // appState 업데이트
-          dispatch(updateAppState("analyzing"));
-        })
-        .catch((error) => {
-          console.error("파일 업로드 서버 통신 오류:", error);
-          throw error;
-        });
-
-      // 2. recap processing
-      // "파일을 분석하고 있습니다 ..." 문구 표시
-      response = await fetch("http://165.246.75.159:10100/process", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          type: "recap",
-        }),
-      })
-        .then((res) => {
-          return res.json();
-        })
-        .then((res) => {
-          // appState 업데이트
-          dispatch(updateAppState("recap_finish"));
-
-          const mydata = res;
-          const status = mydata.status; // (사용 안 해도 됨, 서버 내부 작업이 성공했는지 여부)
-          const recap = mydata.output;
-          if (recap) {
-            dispatch(setRecap(recap));
-          }
-
-          // 대시보드 'recap' 부분이 생성되었다는 효과(flash)와 함께 펼쳐졌으면 좋겠음!
-        })
-        .catch((error) => {
-          console.error("recap process 서버 통신 오류:", error);
-
-          throw error;
-        });
-
-      // 3. chart processing
-      // "데이터를 시각화하고 있습니다 ..." 문구 표시
-      response = await fetch("http://165.246.75.159:10100/process", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          type: "chart",
-        }),
-      })
-        .then((res) => {
-          return res.json();
-        })
-        .then((res) => {
-          const mydata = res;
-          const status = mydata.status; // (사용 안 해도 됨, 서버 내부 작업이 성공했는지 여부)
-          const chart = mydata.output;
-
-          // 대시보드 'chart' 부분이 생성되었다는 효과(flash)와 있으면 좋겠음! (펼칠 지는 자유)
-          // 문서 데이터는 'chart' 대시보드가 존재하지 않는데, 이걸 어떻게 사용자에게 전달할 지 고민해봐야 할듯?
-          if (chart && chart.length > 0) {
-            // appState 업데이트
-            dispatch(updateAppState("chart_finish"));
-            chart.forEach((chart) => {
-              if (chart.type && chart.title && chart.labels && chart.series) {
-                // 차트 데이터 저장
-                dispatch(setChartdata(chart));
-              } else {
-                console.log("Invalid chart data");
-              }
-            });
-          }
-        })
-        .catch((error) => {
-          console.error("chart process 서버 통신 오류:", error);
-          throw error;
-        });
-
-      // 4. recommendation processing
-      // "파일 분석을 마무리하는 중입니다 ..." 문구 표시
-      response = await fetch("http://165.246.75.159:10100/process", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          type: "recommendation",
-        }),
-      })
-        .then((res) => {
-          return res.json();
-        })
-        .then((res) => {
-          // appState 업데이트
-          dispatch(updateAppState("analyzed"));
-
-          const mydata = res;
-          const status = mydata.status; // (사용 안 해도 됨, 서버 내부 작업이 성공했는지 여부)
-          const recommendations = mydata.output;
-
-          // 추천 문구 clear
-          dispatch(clearRecommendations());
-
-          // 추천 문구 add
-          recommendations.forEach((recommendation) => {
-            dispatch(addRecommendations(recommendation));
-          });
-        })
-        .catch((error) => {
-          console.error("recommendation process 서버 통신 오류:", error);
-          throw error;
-        });
-
-      // 5. 웹 통신 이후 작업
-
-      // 분석 데이터 정보를 저장한다. (지금은 임시로 이름이나 크기같은 분석안해도 알수 있는거만 저장함.)
-      const newAnalyzedFileData = {
-        analyzedFileData_name: selectedFile.name,
-        analyzedFileData_size: selectedFile.size, // Size in bytes
-        analyzedFileData_type: selectedFile.type, // 타입 유형 : text/plain, text/csv , ...
-        userCustomName: finalDataInfo, // 사용자가 지정한 데이터 이름도 같이 저장한다.
-      };
-
-      // 파일 업로드 후, 업로드된 파일들 보여주는 버튼의 visibility 상태 변수
-      dispatch(setShowFileCards(true));
-
-      // 분석 데이터를 리스트에 저장한다.
-      dispatch(addAnalyzedFileData(newAnalyzedFileData));
-
-      // 서버 응답 처리
-      console.log("파일 처리 성공:", response);
-    } catch (error) {
-      dispatch(updateAppState("analyzed error"));
-      dispatch(setShowFileCards(false));
-
-      console.error("파일 업로드 오류:", error);
-    }
-  };
 ```
+- 업로드할 파일과 메타 데이터를 준비합니다. 사용자가 사용자 지정 이름을 제공했는지 확인하고, 그렇지 않은 경우 파일의 원래 이름을 사용합니다.
+
+```js
+let response = await fetch("http://165.246.75.159:10100/upload", {
+  method: "POST",
+  body: formData,
+})
+.then((res) => {
+  if (!res.ok) throw new Error("서버 응답 오류");
+  console.log("파일 업로드 성공", res.body);
+
+  dispatch(updateAppState("analyzing"));
+})
+.catch((error) => {
+  console.error("파일 업로드 서버 통신 오류:", error);
+  throw error;
+});
+```
+- 준비된 폼데이터를 서버로 전송하여 업로드합니다.
+- fetch API를 사용하여 파일 데이터와 함께 서버에 비동기 POST 요청을 합니다.
+- 서버에서 파일을 처리 중임을 반영하기 위해 애플리케이션의 상태를 ```analyzing```으로 업데이트 합니다.
+
+```js
+response = await fetch("http://165.246.75.159:10100/process", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    type: "recap",
+  }),
+})
+```
+
+- 업로드된 파일 콘텐츠의 요약이 필요하다는 것을 나타내는 POST요청을 서버에 요청합니다.
+- 업로드된 파일에 대한 차트 데이터 처리를 시작합니다.
+- 파일이 csv 파일일 경우 차트 데이터를 생성하도록 서버에 신호를 보냅니다.
+- 파일 콘텐츠에 기반한 추천 질문을 제공하도록 서버에 요청합니다.
+
+```js
+const newAnalyzedFileData = {
+  analyzedFileData_name: selectedFile.name,
+  analyzedFileData_size: selectedFile.size,
+  analyzedFileData_type: selectedFile.type,
+  userCustomName: finalDataInfo,
+};
+
+dispatch(setShowFileCards(true));
+dispatch(addAnalyzedFileData(newAnalyzedFileData));
+```
+
+UI와 상태를 적절히 업데이트하여 서버의 응답을 처리합니다.
