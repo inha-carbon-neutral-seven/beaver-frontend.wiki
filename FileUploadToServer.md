@@ -74,4 +74,4 @@ dispatch(setShowFileCards(true));
 dispatch(addAnalyzedFileData(newAnalyzedFileData));
 ```
 
-UI와 상태를 적절히 업데이트하여 서버의 응답을 처리합니다.
+- UI와 상태를 적절히 업데이트하여 서버의 응답을 처리합니다.
